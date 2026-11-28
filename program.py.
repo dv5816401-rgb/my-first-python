@@ -1,0 +1,16 @@
+import re
+
+# Получаем текст
+text = input("Введите текст: ")
+
+# Ищем числа
+numbers = re.findall(r'\d+', text)
+
+# Выводим результат
+print("Найденные числа:")
+
+if numbers:
+    for number in numbers:
+        print(number)
+else:
+    print("Чисел не найдено.")
