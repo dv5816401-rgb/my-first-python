@@ -1,0 +1,580 @@
+!pip install gradio
+Requirement already satisfied: tensorflow in /usr/local/lib/python3.13/dist-packages (2.21.0)
+Requirement already satisfied: numpy in /usr/local/lib/python3.13/dist-packages (2.4.6)
+Requirement already satisfied: pillow in /usr/local/lib/python3.13/dist-packages (11.3.0)
+Requirement already satisfied: absl-py>=1.0.0 in /usr/local/lib/python3.13/dist-packages (from tensorflow) (2.0.0)
+Requirement already satisfied: astunparse>=1.6.0 in /usr/local/lib/python3.13/dist-packages (from tensorflow) (1.6.3)
+Requirement already satisfied: flatbuffers>=25.9.23 in /usr/local/lib/python3.13/dist-packages (from tensorflow) (25.12.19)
+Requirement already satisfied: gast!=0.5.0,!=0.5.1,!=0.5.2,>=0.2.1 in /usr/local/lib/python3.13/dist-packages (from tensorflow) (0.7.0)
+Requirement already satisfied: google_pasta>=0.1.1 in /usr/local/lib/python3.13/dist-packages (from tensorflow) (0.2.0)
+Requirement already satisfied: libclang>=13.0.0 in /usr/local/lib/python3.13/dist-packages (from tensorflow) (18.1.1)
+Requirement already satisfied: opt_einsum>=2.3.2 in /usr/local/lib/python3.13/dist-packages (from tensorflow) (3.4.0)
+Requirement already satisfied: packaging in /usr/local/lib/python3.13/dist-packages (from tensorflow) (26.3)
+Requirement already satisfied: protobuf<8.0.0,>=6.31.1 in /usr/local/lib/python3.13/dist-packages (from tensorflow) (6.33.6)
+Requirement already satisfied: requests<3,>=2.21.0 in /usr/local/lib/python3.13/dist-packages (from tensorflow) (2.32.4)
+Requirement already satisfied: setuptools in /usr/local/lib/python3.13/dist-packages (from tensorflow) (80.10.2)
+Requirement already satisfied: six>=1.12.0 in /usr/local/lib/python3.13/dist-packages (from tensorflow) (1.17.0)
+Requirement already satisfied: termcolor>=1.1.0 in /usr/local/lib/python3.13/dist-packages (from tensorflow) (3.3.0)
+Requirement already satisfied: typing_extensions>=3.6.6 in /usr/local/lib/python3.13/dist-packages (from tensorflow) (4.16.0)
+Requirement already satisfied: wrapt>=1.11.0 in /usr/local/lib/python3.13/dist-packages (from tensorflow) (2.5.2)
+Requirement already satisfied: grpcio<2.0,>=1.24.3 in /usr/local/lib/python3.13/dist-packages (from tensorflow) (1.85.1)
+Requirement already satisfied: keras>=3.12.0 in /usr/local/lib/python3.13/dist-packages (from tensorflow) (3.13.2)
+Requirement already satisfied: h5py<3.15.0,>=3.11.0 in /usr/local/lib/python3.13/dist-packages (from tensorflow) (3.14.0)
+Requirement already satisfied: ml_dtypes<1.0.0,>=0.5.1 in /usr/local/lib/python3.13/dist-packages (from tensorflow) (0.6.0)
+Requirement already satisfied: charset_normalizer<4,>=2 in /usr/local/lib/python3.13/dist-packages (from requests<3,>=2.21.0->tensorflow) (3.4.9)
+Requirement already satisfied: idna<4,>=2.5 in /usr/local/lib/python3.13/dist-packages (from requests<3,>=2.21.0->tensorflow) (3.20)
+Requirement already satisfied: urllib3<3,>=1.21.1 in /usr/local/lib/python3.13/dist-packages (from requests<3,>=2.21.0->tensorflow) (2.5.0)
+Requirement already satisfied: certifi>=2017.4.17 in /usr/local/lib/python3.13/dist-packages (from requests<3,>=2.21.0->tensorflow) (2026.10.23)
+Requirement already satisfied: wheel<1.0,>=0.23.0 in /usr/local/lib/python3.13/dist-packages (from astunparse>=1.6.0->tensorflow) (0.48.0)
+Requirement already satisfied: rich in /usr/local/lib/python3.13/dist-packages (from keras>=3.12.0->tensorflow) (13.9.4)
+Requirement already satisfied: namex in /usr/local/lib/python3.13/dist-packages (from keras>=3.12.0->tensorflow) (0.1.0)
+Requirement already satisfied: optree in /usr/local/lib/python3.13/dist-packages (from keras>=3.12.0->tensorflow) (0.20.0)
+Requirement already satisfied: markdown-it-py>=2.2.0 in /usr/local/lib/python3.13/dist-packages (from rich->keras>=3.12.0->tensorflow) (4.2.0)
+Requirement already satisfied: pygments<3.0.0,>=2.13.0 in /usr/local/lib/python3.13/dist-packages (from rich->keras>=3.12.0->tensorflow) (2.21.0)
+Requirement already satisfied: mdurl~=0.1 in /usr/local/lib/python3.13/dist-packages (from markdown-it-py>=2.2.0->rich->keras>=3.12.0->tensorflow) (0.1.2)
+import argparse
+import tensorflow as tf
+from tensorflow.keras import layers, models
+
+
+# Создание нейронной сети
+def build_model(version="cnn"):
+
+    if version == "dense":
+
+        # Версия 1 — простая нейросеть
+        model = models.Sequential([
+            layers.Input(shape=(28, 28)),
+            layers.Flatten(),
+            layers.Dense(128, activation="relu"),
+            layers.Dropout(0.2),
+            layers.Dense(10, activation="softmax")
+        ])
+
+    else:
+
+        # Версия 2 — свёрточная нейросеть CNN
+        model = models.Sequential([
+            layers.Input(shape=(28, 28, 1)),
+
+            layers.Conv2D(
+                32, 3,
+                activation="relu"
+            ),
+
+            layers.MaxPooling2D(),
+
+            layers.Conv2D(
+                64, 3,
+                activation="relu"
+            ),
+
+            layers.MaxPooling2D(),
+
+            layers.Flatten(),
+
+            layers.Dense(
+                128,
+                activation="relu"
+            ),
+
+            layers.Dropout(0.25),
+
+            layers.Dense(
+                10,
+                activation="softmax"
+            )
+        ])
+
+    # Настройка обучения
+    model.compile(
+        optimizer="adam",
+        loss="sparse_categorical_crossentropy",
+        metrics=["accuracy"]
+    )
+
+    return model
+
+
+# Основная функция обучения
+def main():
+
+    parser = argparse.ArgumentParser(
+        description="DigitReader — распознавание цифр"
+    )
+
+    parser.add_argument(
+        "--version",
+        choices=["dense", "cnn"],
+        default="cnn",
+        help="dense = простая сеть; cnn = свёрточная сеть"
+    )
+
+    parser.add_argument(
+        "--epochs",
+        type=int,
+        default=5
+    )
+
+    args = parser.parse_args()
+
+    # Загрузка DATASET MNIST
+    print("Загрузка набора данных MNIST...")
+
+    (x_train, y_train), (x_test, y_test) = (
+        tf.keras.datasets.mnist.load_data()
+    )
+
+    # Нормализация изображений
+    x_train = x_train.astype("float32") / 255.0
+    x_test = x_test.astype("float32") / 255.0
+
+    # Подготовка изображений для CNN
+    if args.version == "cnn":
+
+        x_train = x_train[..., None]
+        x_test = x_test[..., None]
+
+    # Создание нейросети
+    print("Создание нейронной сети...")
+
+    model = build_model(args.version)
+
+    model.summary()
+
+    # Обучение
+    print("Начинается обучение нейросети...")
+
+    model.fit(
+        x_train,
+        y_train,
+        epochs=args.epochs,
+        validation_split=0.1,
+        batch_size=128
+    )
+
+    # Проверка точности
+    print("Проверка точности модели...")
+
+    loss, accuracy = model.evaluate(
+        x_test,
+        y_test,
+        verbose=0
+    )
+
+    print(f"Точность модели: {accuracy * 100:.2f}%")
+
+    # Сохранение обученной модели
+    model.save("digit_model.keras")
+
+    print("Обучение завершено!")
+    print("Модель сохранена: digit_model.keras")
+
+
+
+# Основная функция обучения
+def main():
+
+    version = "cnn"
+    epochs = 5
+
+    # Загрузка dataset MNIST
+    print("Загрузка dataset MNIST...")
+
+    (x_train, y_train), (x_test, y_test) = (
+        tf.keras.datasets.mnist.load_data()
+    )
+
+    # Нормализация изображений
+    x_train = x_train.astype("float32") / 255.0
+    x_test = x_test.astype("float32") / 255.0
+
+    # Подготовка изображений
+    if version == "cnn":
+        x_train = x_train[..., None]
+        x_test = x_test[..., None]
+
+    # Создание нейросети
+    print("Создание нейросети...")
+
+    model = build_model(version)
+
+    # Обучение нейросети
+    print("Начинается обучение...")
+
+    model.fit(
+        x_train,
+        y_train,
+        epochs=epochs,
+        validation_split=0.1,
+        batch_size=128
+    )
+
+    # Проверка точности
+    print("Проверка точности модели...")
+
+    loss, accuracy = model.evaluate(
+        x_test,
+        y_test,
+        verbose=0
+    )
+
+    print(
+        f"Точность модели: {accuracy * 100:.2f}%"
+    )
+
+    # Сохранение нейросети
+    model.save("/content/digit_model.keras")
+
+    print("Обучение завершено!")
+    print("Модель успешно сохранена!")
+
+
+# Запуск обучения
+main()
+Загрузка dataset MNIST...
+Создание нейросети...
+Начинается обучение...
+Epoch 1/5
+422/422 ━━━━━━━━━━━━━━━━━━━━ 46s 107ms/step - accuracy: 0.9177 - loss: 0.2675 - val_accuracy: 0.9832 - val_loss: 0.0628
+Epoch 2/5
+422/422 ━━━━━━━━━━━━━━━━━━━━ 44s 104ms/step - accuracy: 0.9763 - loss: 0.0773 - val_accuracy: 0.9860 - val_loss: 0.0469
+Epoch 3/5
+422/422 ━━━━━━━━━━━━━━━━━━━━ 83s 106ms/step - accuracy: 0.9829 - loss: 0.0539 - val_accuracy: 0.9882 - val_loss: 0.0450
+Epoch 4/5
+422/422 ━━━━━━━━━━━━━━━━━━━━ 80s 102ms/step - accuracy: 0.9866 - loss: 0.0436 - val_accuracy: 0.9910 - val_loss: 0.0309
+Epoch 5/5
+422/422 ━━━━━━━━━━━━━━━━━━━━ 43s 102ms/step - accuracy: 0.9892 - loss: 0.0348 - val_accuracy: 0.9910 - val_loss: 0.0345
+Проверка точности модели...
+Точность модели: 99.14%
+Обучение завершено!
+Модель успешно сохранена!
+import os
+
+if os.path.exists("/content/digit_model.keras"):
+    print("Модель найдена!")
+else:
+    print("Модель не найдена. 
+Модель найдена!
+!pip install gradio
+Requirement already satisfied: gradio in /usr/local/lib/python3.13/dist-packages (6.31.0)
+Requirement already satisfied: anyio<5.0,>=3.0 in /usr/local/lib/python3.13/dist-packages (from gradio) (4.16.0)
+Requirement already satisfied: audioop-lts<=0.2.2 in /usr/local/lib/python3.13/dist-packages (from gradio) (0.2.2)
+Requirement already satisfied: brotli>=1.2.1 in /usr/local/lib/python3.13/dist-packages (from gradio) (1.2.1)
+Requirement already satisfied: fastapi<1.0,>=0.115.2 in /usr/local/lib/python3.13/dist-packages (from gradio) (0.141.1)
+Requirement already satisfied: gradio-client==2.7.2 in /usr/local/lib/python3.13/dist-packages (from gradio) (2.7.2)
+Requirement already satisfied: groovy~=0.1 in /usr/local/lib/python3.13/dist-packages (from gradio) (0.1.2)
+Requirement already satisfied: hf-gradio<1.0,>=0.4.1 in /usr/local/lib/python3.13/dist-packages (from gradio) (0.4.1)
+Requirement already satisfied: httpx<1.0,>=0.24.1 in /usr/local/lib/python3.13/dist-packages (from gradio) (0.28.1)
+Requirement already satisfied: huggingface-hub<3.0,>=1.16.0 in /usr/local/lib/python3.13/dist-packages (from gradio) (1.33.0)
+Requirement already satisfied: jinja2<4.0 in /usr/local/lib/python3.13/dist-packages (from gradio) (3.1.6)
+Requirement already satisfied: markupsafe<4.0,>=2.0 in /usr/local/lib/python3.13/dist-packages (from gradio) (3.0.4)
+Requirement already satisfied: numpy<3.0,>=1.0 in /usr/local/lib/python3.13/dist-packages (from gradio) (2.4.6)
+Requirement already satisfied: orjson~=3.0 in /usr/local/lib/python3.13/dist-packages (from gradio) (3.13.0)
+Requirement already satisfied: packaging in /usr/local/lib/python3.13/dist-packages (from gradio) (26.3)
+Requirement already satisfied: pandas<4.0,>=1.0 in /usr/local/lib/python3.13/dist-packages (from gradio) (2.2.3)
+Requirement already satisfied: pillow<13.0,>=8.0 in /usr/local/lib/python3.13/dist-packages (from gradio) (11.3.0)
+Requirement already satisfied: pydantic<=3.0,>=2.0 in /usr/local/lib/python3.13/dist-packages (from gradio) (2.14.2)
+Requirement already satisfied: pydub<1.0 in /usr/local/lib/python3.13/dist-packages (from gradio) (0.25.1)
+Requirement already satisfied: python-multipart<1.0,>=0.0.18 in /usr/local/lib/python3.13/dist-packages (from gradio) (0.0.33)
+Requirement already satisfied: pytz>=2017.2 in /usr/local/lib/python3.13/dist-packages (from gradio) (2025.2)
+Requirement already satisfied: pyyaml<7.0,>=5.0 in /usr/local/lib/python3.13/dist-packages (from gradio) (6.0.3)
+Requirement already satisfied: safehttpx<0.2.0,>=0.1.7 in /usr/local/lib/python3.13/dist-packages (from gradio) (0.1.7)
+Requirement already satisfied: semantic-version~=2.0 in /usr/local/lib/python3.13/dist-packages (from gradio) (2.10.0)
+Requirement already satisfied: starlette<2.0,>=1.0.1 in /usr/local/lib/python3.13/dist-packages (from gradio) (1.10.0)
+Requirement already satisfied: tomlkit<0.15.0,>=0.12.0 in /usr/local/lib/python3.13/dist-packages (from gradio) (0.14.0)
+Requirement already satisfied: typer<1.0,>=0.12 in /usr/local/lib/python3.13/dist-packages (from gradio) (0.27.3)
+Requirement already satisfied: typing-extensions~=4.0 in /usr/local/lib/python3.13/dist-packages (from gradio) (4.16.0)
+Requirement already satisfied: uvicorn>=0.14.0 in /usr/local/lib/python3.13/dist-packages (from gradio) (0.54.0)
+Requirement already satisfied: fsspec in /usr/local/lib/python3.13/dist-packages (from gradio-client==2.7.2->gradio) (2025.12.0)
+Requirement already satisfied: idna>=2.8 in /usr/local/lib/python3.13/dist-packages (from anyio<5.0,>=3.0->gradio) (3.20)
+Requirement already satisfied: typing-inspection>=0.4.2 in /usr/local/lib/python3.13/dist-packages (from fastapi<1.0,>=0.115.2->gradio) (0.4.4)
+Requirement already satisfied: annotated-doc>=0.0.2 in /usr/local/lib/python3.13/dist-packages (from fastapi<1.0,>=0.115.2->gradio) (0.0.5)
+Requirement already satisfied: certifi in /usr/local/lib/python3.13/dist-packages (from httpx<1.0,>=0.24.1->gradio) (2026.10.23)
+Requirement already satisfied: httpcore==1.* in /usr/local/lib/python3.13/dist-packages (from httpx<1.0,>=0.24.1->gradio) (1.0.9)
+Requirement already satisfied: h11>=0.16 in /usr/local/lib/python3.13/dist-packages (from httpcore==1.*->httpx<1.0,>=0.24.1->gradio) (0.16.0)
+Requirement already satisfied: click<9.0.0,>=8.4.2 in /usr/local/lib/python3.13/dist-packages (from huggingface-hub<3.0,>=1.16.0->gradio) (8.5.0)
+Requirement already satisfied: filelock>=3.10.0 in /usr/local/lib/python3.13/dist-packages (from huggingface-hub<3.0,>=1.16.0->gradio) (4.2.7)
+Requirement already satisfied: hf-xet<2.0.0,>=1.6.0 in /usr/local/lib/python3.13/dist-packages (from huggingface-hub<3.0,>=1.16.0->gradio) (1.8.0)
+Requirement already satisfied: tqdm>=4.42.1 in /usr/local/lib/python3.13/dist-packages (from huggingface-hub<3.0,>=1.16.0->gradio) (4.67.3)
+Requirement already satisfied: python-dateutil>=2.8.2 in /usr/local/lib/python3.13/dist-packages (from pandas<4.0,>=1.0->gradio) (2.9.0.post0)
+Requirement already satisfied: tzdata>=2022.7 in /usr/local/lib/python3.13/dist-packages (from pandas<4.0,>=1.0->gradio) (2026.6)
+Requirement already satisfied: annotated-types>=0.6.0 in /usr/local/lib/python3.13/dist-packages (from pydantic<=3.0,>=2.0->gradio) (0.8.0)
+Requirement already satisfied: pydantic-core==2.50.2 in /usr/local/lib/python3.13/dist-packages (from pydantic<=3.0,>=2.0->gradio) (2.50.2)
+Requirement already satisfied: shellingham>=1.3.0 in /usr/local/lib/python3.13/dist-packages (from typer<1.0,>=0.12->gradio) (1.5.4)
+Requirement already satisfied: rich>=13.8.0 in /usr/local/lib/python3.13/dist-packages (from typer<1.0,>=0.12->gradio) (13.9.4)
+Requirement already satisfied: six>=1.5 in /usr/local/lib/python3.13/dist-packages (from python-dateutil>=2.8.2->pandas<4.0,>=1.0->gradio) (1.17.0)
+Requirement already satisfied: markdown-it-py>=2.2.0 in /usr/local/lib/python3.13/dist-packages (from rich>=13.8.0->typer<1.0,>=0.12->gradio) (4.2.0)
+Requirement already satisfied: pygments<3.0.0,>=2.13.0 in /usr/local/lib/python3.13/dist-packages (from rich>=13.8.0->typer<1.0,>=0.12->gradio) (2.21.0)
+Requirement already satisfied: mdurl~=0.1 in /usr/local/lib/python3.13/dist-packages (from markdown-it-py>=2.2.0->rich>=13.8.0->typer<1.0,>=0.12->gradio) (0.1.2)
+import gradio as gr
+import tensorflow as tf
+import numpy as np
+from PIL import Image, ImageOps
+
+# Загрузка обученной нейросети
+model = tf.keras.models.load_model(
+    "/content/digit_model.keras"
+)
+
+print("DigitReader загружен!")
+
+
+# Функция распознавания цифры
+def predict_digit(drawing):
+
+    if drawing is None:
+        return "Сначала нарисуйте цифру!"
+
+    # Получение изображения из Gradio
+    if isinstance(drawing, dict):
+        drawing = drawing.get(
+            "composite",
+            drawing.get("background")
+        )
+
+    if drawing is None:
+        return "Не удалось получить рисунок!"
+
+    # Преобразование в массив
+    arr = np.asarray(drawing)
+
+    if arr.size == 0:
+        return "Изображение пустое!"
+
+    # Нормализация значений
+    if arr.dtype != np.uint8:
+        if arr.max() <= 1:
+            arr = arr * 255
+        arr = np.clip(arr, 0, 255).astype(np.uint8)
+
+    # Преобразование изображения
+    img = Image.fromarray(arr)
+
+    # Если изображение цветное
+    if img.mode == "RGBA":
+        background = Image.new(
+            "RGBA", img.size, "white"
+        )
+        background.alpha_composite(img)
+        img = background.convert("L")
+    else:
+        img = img.convert("L")
+
+    # Инверсия цветов
+    img = ImageOps.invert(img)
+
+    # Изменение размера
+    img = img.resize((28, 28))
+
+    # Подготовка массива
+    img_array = np.array(
+        img
+    ).astype("float32") / 255.0
+
+    img_array = img_array.reshape(
+        1, 28, 28, 1
+    )
+
+    # Распознавание нейросетью
+    predictions = model.predict(
+        img_array,
+        verbose=0
+    )[0]
+
+    digit = int(np.argmax(predictions))
+    confidence = float(predictions[digit]) * 100
+
+    return (
+        f"Распознана цифра: {digit}\n"
+        f"Уверенность: {confidence:.2f}%"
+    )
+
+
+# Создание интерфейса
+app = gr.Interface(
+    fn=predict_digit,
+
+    inputs=gr.Sketchpad(
+        type="numpy",
+        label="Нарисуйте цифру от 0 до 9"
+    ),
+
+    outputs=gr.Textbox(
+        label="Результат нейросети"
+    ),
+
+    title="DigitReader",
+
+    description="Нарисуйте цифру мышкой и нажмите Submit."
+)
+
+# Запуск программы
+app.launch(share=True)
+ ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/dist-packages/uvicorn/protocols/http/httptools_impl.py", line 422, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        self.scope, self.receive, self.send
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/usr/local/lib/python3.13/dist-packages/uvicorn/middleware/proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/applications.py", line 1163, in __call__
+    await super().__call__(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/starlette/applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/starlette/middleware/errors.py", line 186, in __call__
+    raise exc
+  File "/usr/local/lib/python3.13/dist-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/usr/local/lib/python3.13/dist-packages/gradio/brotli_middleware.py", line 74, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/gradio/route_utils.py", line 1108, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/usr/local/lib/python3.13/dist-packages/gradio/route_utils.py", line 1124, in simple_response
+    await self.app(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/usr/local/lib/python3.13/dist-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/starlette/routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/routing.py", line 2734, in app
+    await route.handle(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/routing.py", line 1780, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/routing.py", line 2789, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/routing.py", line 1800, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/routing.py", line 1279, in handle
+    await app(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/routing.py", line 158, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/usr/local/lib/python3.13/dist-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/routing.py", line 144, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/routing.py", line 706, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/routing.py", line 352, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/gradio/routes.py", line 2102, in upload_file
+    output_files, files_to_copy, locations = await upload_fn(
+                                             ^^^^^^^^^^^^^^^^
+    ...<8 lines>...
+    )
+    ^
+  File "/usr/local/lib/python3.13/dist-packages/gradio/route_utils.py", line 1651, in upload_fn
+    form = await multipart_parser.parse()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/gradio/route_utils.py", line 936, in parse
+    async for chunk in self.stream:
+    ...<20 lines>...
+        self._file_parts_to_finish.clear()
+  File "/usr/local/lib/python3.13/dist-packages/starlette/requests.py", line 252, in stream
+    raise ClientDisconnect()
+starlette.requests.ClientDisconnect
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/dist-packages/uvicorn/protocols/http/httptools_impl.py", line 422, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        self.scope, self.receive, self.send
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/usr/local/lib/python3.13/dist-packages/uvicorn/middleware/proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/applications.py", line 1163, in __call__
+    await super().__call__(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/starlette/applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/starlette/middleware/errors.py", line 186, in __call__
+    raise exc
+  File "/usr/local/lib/python3.13/dist-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/usr/local/lib/python3.13/dist-packages/gradio/brotli_middleware.py", line 74, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/gradio/route_utils.py", line 1108, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/usr/local/lib/python3.13/dist-packages/gradio/route_utils.py", line 1124, in simple_response
+    await self.app(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/usr/local/lib/python3.13/dist-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/starlette/routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/routing.py", line 2734, in app
+    await route.handle(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/routing.py", line 1780, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/routing.py", line 2789, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/routing.py", line 1800, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/routing.py", line 1279, in handle
+    await app(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/routing.py", line 158, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/usr/local/lib/python3.13/dist-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/usr/local/lib/python3.13/dist-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/routing.py", line 144, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/routing.py", line 706, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "/usr/local/lib/python3.13/dist-packages/fastapi/routing.py", line 352, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/gradio/routes.py", line 2102, in upload_file
+    output_files, files_to_copy, locations = await upload_fn(
+                                             ^^^^^^^^^^^^^^^^
+    ...<8 lines>...
+    )
+    ^
+  File "/usr/local/lib/python3.13/dist-packages/gradio/route_utils.py", line 1651, in upload_fn
+    form = await multipart_parser.parse()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/gradio/route_utils.py", line 936, in parse
+    async for chunk in self.stream:
+    ...<20 lines>...
+        self._file_parts_to_finish.clear()
+  File "/usr/local/lib/python3.13/dist-packages/starlette/requests.py", line 252, in stream
+    raise ClientDisconnect()
+starlette.requests.ClientDisconnect
+DigitReader загружен!
+Colab notebook detected. To show errors in colab notebook, set debug=True in launch()
+* Running on public URL: https://bac99704977cb238b0.gradio.live
+
+This share link is temporary and will last for up to 1 week (best effort). For free permanent hosting and GPU upgrades, run `gradio deploy` from the terminal in the working directory to deploy to Hugging Face Spaces (https://huggingface.co/spaces)
